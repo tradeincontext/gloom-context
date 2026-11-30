@@ -70,6 +70,24 @@ export function isReady(ev: { origin?: string; source?: unknown; data?: unknown 
   return obj(d).type === "circuit:ready";
 }
 
+type MessageListener = (ev: MessageEvent) => void;
+type MessageWindow = {
+  addEventListener(type: "message", listener: MessageListener): void;
+  removeEventListener(type: "message", listener: MessageListener): void;
+};
+
+/**
+ * The window the pane hears the frame on, or null where there is none to listen on. Pure. Gloom's terminal has no
+ * DOM window, and a terminal host can leave an object named window with no event methods, so checking that a window
+ * exists is not enough.
+ */
+export function messageWindow(scope: { window?: unknown } = globalThis as { window?: unknown }): MessageWindow | null {
+  const w = obj(scope.window);
+  return typeof w.addEventListener === "function" && typeof w.removeEventListener === "function"
+    ? (scope.window as MessageWindow)
+    : null;
+}
+
 function safeParse(s: string): unknown {
   try {
     return JSON.parse(s);

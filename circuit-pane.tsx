@@ -13,6 +13,7 @@ import {
   CIRCUIT_POLL_MS,
   isReady,
   logKey,
+  messageWindow,
   readCircuitLog,
   readCircuitState,
   stateMessage,
@@ -43,17 +44,20 @@ export function ContextCircuitPane({ focused, width, height }: PaneProps) {
     if (w && readyRef.current) w.postMessage(msg, CONTEXT_ORIGIN);
   };
 
-  // the shell says it is ready (after every load of the frame): send what we have at once
+  // the shell says it is ready (after every load of the frame): send what we have at once.
+  // Only where the frame is drawn: the terminal draws text instead, and has no DOM window to listen on.
   useEffect(() => {
+    const host = nativePaneChrome ? messageWindow() : null;
+    if (!host) return;
     const onMessage = (ev: MessageEvent) => {
       if (!isReady(ev, frameRef.current?.contentWindow)) return;
       readyRef.current = true;
       logKeyRef.current = null;           // a reloaded shell has no log yet
       post(stateMessage(token ? lastRef.current : null));
     };
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, [token]);
+    host.addEventListener("message", onMessage);
+    return () => host.removeEventListener("message", onMessage);
+  }, [token, nativePaneChrome]);
 
   // poll the engine room every 5 s while connected; back off when Context asks
   useEffect(() => {

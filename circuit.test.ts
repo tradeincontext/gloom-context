@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { isReady, logKey, stateMessage } from "./circuit";
+import { isReady, logKey, messageWindow, stateMessage } from "./circuit";
 import { CONTEXT_ORIGIN } from "./types";
 
 const frame = { name: "the pane's own frame" };
@@ -45,5 +45,17 @@ describe("isReady", () => {
     expect(isReady({ origin: CONTEXT_ORIGIN, source: frame, data: { type: "er:state" } }, frame)).toBe(false);
     expect(isReady({ origin: CONTEXT_ORIGIN, source: frame, data: "not json" }, frame)).toBe(false);
     expect(isReady({ origin: CONTEXT_ORIGIN, source: undefined, data: ready }, undefined)).toBe(false);
+  });
+});
+
+describe("messageWindow", () => {
+  test("a DOM window is listened on", () => {
+    const window = { addEventListener() {}, removeEventListener() {} };
+    expect(messageWindow({ window })).toBe(window);
+  });
+  test("no window, or one with no event methods (a terminal), is not", () => {
+    expect(messageWindow({})).toBeNull();
+    expect(messageWindow({ window: undefined })).toBeNull();
+    expect(messageWindow({ window: { requestAnimationFrame() {} } })).toBeNull();
   });
 });
